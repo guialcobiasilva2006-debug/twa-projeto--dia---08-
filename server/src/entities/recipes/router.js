@@ -1,5 +1,7 @@
 import { Router } from 'express'
-import { recipes } from './data.js'
+import { validate } from '../../validate.js'
+import { recipes, nextId, indexOf } from './data.js'
+import { recipeSchema, recipePatchSchema } from './schema.js'
 
 const router = Router()
 
@@ -8,21 +10,30 @@ router.get('/', (req, res) => {
 })
 
 router.get('/:id', (req, res) => {
-  const id = Number(req.params.id)
-  const item = recipes.find((r) => r.id === id)
-  if (!item) return res.status(404).json({ error: `recipe ${id} not found` })
-  res.json(item)
+  res.json(recipes[indexOf(req.params.id)])
 })
 
-router.post('/', (req, res) => {
-  const { strMeal = '' } = req.body ?? {}
-  if (strMeal.trim().length < 3) {
-    return res.status(400).json({ errors: { strMeal: 'at least 3 characters' } })
-  }
-  const id = Math.max(0, ...recipes.map((r) => r.id)) + 1
-  const item = { ...req.body, id, strMeal: strMeal.trim() }
+router.post('/', validate(recipeSchema), (req, res) => {
+  const item = { ...req.body, id: nextId() }
   recipes.push(item)
-  res.status(201).json(item)
+  res.status(201).location(`/api/recipes/${item.id}`).json(item)
+})
+
+router.put('/:id', validate(recipeSchema), (req, res) => {
+  const i = indexOf(req.params.id)
+  recipes[i] = { ...req.body, id: recipes[i].id }
+  res.json(recipes[i])
+})
+
+router.patch('/:id', validate(recipePatchSchema), (req, res) => {
+  const i = indexOf(req.params.id)
+  recipes[i] = { ...recipes[i], ...req.body, id: recipes[i].id }
+  res.json(recipes[i])
+})
+
+router.delete('/:id', (req, res) => {
+  recipes.splice(indexOf(req.params.id), 1)
+  res.status(204).end()
 })
 
 export default router

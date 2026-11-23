@@ -1,8 +1,8 @@
 import express from 'express'
+import { errorHandler, notFound } from './errors.js'
 import recipesRouter from './entities/recipes/router.js'
-import areasRouter from './entities/areas/router.js'
 
-const app = express()
+export const app = express()
 
 app.use((req, res, next) => {
   console.log(req.method, req.url)
@@ -11,12 +11,10 @@ app.use((req, res, next) => {
 
 app.use(express.json())
 
-// Registo da tua entidade
 app.use('/api/recipes', recipesRouter)
-app.use('/api/areas', areasRouter)
 
-app.use((req, res) => {
-  res.status(404).json({ error: 'not found' })
+app.use((req, res, next) => {
+  next(notFound(`no route for ${req.method} ${req.originalUrl}`))
 })
 
-app.listen(3000, () => console.log('http://localhost:3000'))
+app.use(errorHandler)

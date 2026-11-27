@@ -6,7 +6,7 @@
   <div style="max-width: 900px; margin: 0 auto; padding: 30px; font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
     <!-- Cabeçalho Principal -->
     <header style="border-bottom: 2px solid #42b883; padding-bottom: 15px; margin-bottom: 30px;">
-      <h1 style="color: #2c3e50; margin-bottom: 5px;">Projeto TWA — Módulo M1</h1>
+      <h1 style="color: #2c3e50; margin-bottom: 5px;">Projeto TWA</h1>
       <p style="color: #666; font-size: 1.1em; margin: 0;">
         Aplicação Web para consulta e gestão de dados da API pública <strong>TheMealDB</strong>.
       </p>

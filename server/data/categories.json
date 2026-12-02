@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Beef",
+    "description": "Pratos de carne de vaca, incluindo grelhados, estufados e hambúrgueres.",
+    "thumb": "https://www.themealdb.com/images/category/beef.png"
+  },
+  {
+    "name": "Chicken",
+    "description": "Receitas de frango, desde assado até curry.",
+    "thumb": "https://www.themealdb.com/images/category/chicken.png"
+  },
+  {
+    "name": "Dessert",
+    "description": "Sobremesas doces de todo o mundo.",
+    "thumb": "https://www.themealdb.com/images/category/dessert.png"
+  },
+  {
+    "name": "Lamb",
+    "description": "Pratos tradicionais com carne de borrego.",
+    "thumb": "https://www.themealdb.com/images/category/lamb.png"
+  },
+  {
+    "name": "Miscellaneous",
+    "description": "Pratos variados que não se enquadram noutras categorias.",
+    "thumb": "https://www.themealdb.com/images/category/miscellaneous.png"
+  },
+  {
+    "name": "Pasta",
+    "description": "Massas italianas e outras receitas com massa.",
+    "thumb": "https://www.themealdb.com/images/category/pasta.png"
+  },
+  {
+    "name": "Pork",
+    "description": "Receitas com carne de porco, incluindo entrecosto e costeletas.",
+    "thumb": "https://www.themealdb.com/images/category/pork.png"
+  },
+  {
+    "name": "Seafood",
+    "description": "Pratos de peixe e marisco frescos.",
+    "thumb": "https://www.themealdb.com/images/category/seafood.png"
+  },
+  {
+    "name": "Side",
+    "description": "Acompanhamentos e guarnições.",
+    "thumb": "https://www.themealdb.com/images/category/side.png"
+  },
+  {
+    "name": "Starter",
+    "description": "Entradas e petiscos para começar a refeição.",
+    "thumb": "https://www.themealdb.com/images/category/starter.png"
+  },
+  {
+    "name": "Vegan",
+    "description": "Receitas totalmente veganas, sem qualquer produto animal.",
+    "thumb": "https://www.themealdb.com/images/category/vegan.png"
+  },
+  {
+    "name": "Vegetarian",
+    "description": "Pratos vegetarianos sem carne mas que podem ter ovos e laticínios.",
+    "thumb": "https://www.themealdb.com/images/category/vegetarian.png"
+  },
+  {
+    "name": "Breakfast",
+    "description": "Pequenos-almoços saudáveis e energéticos.",
+    "thumb": "https://www.themealdb.com/images/category/breakfast.png"
+  },
+  {
+    "name": "Goat",
+    "description": "Pratos tradicionais com carne de cabra.",
+    "thumb": "https://www.themealdb.com/images/category/goat.png"
+  }
+]

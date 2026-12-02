@@ -1,12 +1,9 @@
-import mongoose from 'mongoose'
+import { fieldErrors } from './errors.js'
 
-export const validateBody = (schema) => (req, res, next) => {
-  try {
-    req.body = schema.parse(req.body)
-    next()
-  } catch (err) {
-    next(err)
-  }
+export const validate = (schema) => (req, res, next) => {
+  const result = schema.safeParse(req.body ?? {})
+  if (!result.success)
+    return res.status(400).json({ errors: fieldErrors(result.error) })
+  req.body = result.data
+  next()
 }
-
-export const isObjectId = (val) => mongoose.Types.ObjectId.isValid(val)

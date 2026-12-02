@@ -24,13 +24,21 @@ Turma: Dia
 
 ## Como correr · How to run
 
+1. Garantir que o **MongoDB** está a correr localmente na porta `27017`.
+2. Configurar o ficheiro `server/.env` com `PORT=3000` e `MONGODB_URI=mongodb://127.0.0.1:27017/twa-projeto`.
+
 ```sh
+# 1. Popular a base de dados (seed idempotente) e arrancar o servidor
+cd server
+npm install
+npm run seed
+npm run dev      # http://localhost:3000
+
+# 2. Num segundo terminal, arrancar o cliente Vue
 cd client
 npm install
-npm run dev         # http://localhost:5173
+npm run dev      # http://localhost:5173
 ```
-
-Requisitos · Requirements: Node.js 22 LTS, npm 10, Git.
 
 ## Estrutura · Structure
 
@@ -49,15 +57,31 @@ Requisitos · Requirements: Node.js 22 LTS, npm 10, Git.
 ## Calendário · Calendar
 
 | Marco · Milestone | O quê · What | Peso · Weight | Prazo · Deadline |
-|---|---|---|---|
-| M1 | Vue sobre a API pública: lista, detalhe, formulário, routing — um ecrã por membro · Vue over the public API: list, detail, form, routing — one screen per member | 10% | dom. · Sun 08/11/2026 |
 | M2 | API própria Node + Express + MongoDB — uma entidade por membro, com relações; o frontend passa a usá-la · your own API — one entity per member, with relations; the frontend switches to it | 15% | dom. · Sun 06/12/2026 |
-| M3 | PWA + Canvas + relatório ≤ 2 páginas + apresentação no workshop de 14/01 · PWA + Canvas + report ≤ 2 pages + presentation at the 14/01 workshop | 15% | dom. · Sun 17/01/2027 |
 
+## M2 — API Própria (Entidade Receita / Recipe)
+
+### Endpoints de `/api/recipes` (Gonçalo Pereira · a22403631)
+
+| Método | Endpoint | Descrição | Respostas |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/recipes` | Lista receitas com paginação (`?page=`) e pesquisa (`?q=`), populando `category`. | `200` |
+| `GET` | `/api/recipes/:id` | Obtém o detalhe de uma receita por `_id`, populando `category`. | `200`, `404` |
+| `POST` | `/api/recipes` | Valida com Zod e cria uma nova receita no MongoDB. | `201`, `400` |
+| `PUT` | `/api/recipes/:id` | Valida com Zod e atualiza uma receita existente por `_id`. | `200`, `400`, `404` |
+| `DELETE` | `/api/recipes/:id` | Remove uma receita por `_id`. | `204`, `404` |
+
+### Relação entre entidades (`Recipe` -> `Category`)
+
+* O modelo `Recipe` referencia a entidade `Category` através de `category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true }`, usando `.populate('category')` nos endpoints `GET /api/recipes` e `GET /api/recipes/:id`.
+* **Nota sobre `Category`:** Como a entidade `Category` (responsabilidade de Gonçalo Dias · a22404774) ainda não se encontrava concluída/entregue aquando desta implementação, foi criado um modelo mínimo provisório de `Category` para suportar o `seed.js` idempotente, a validação de referência e o `.populate('category')`.
+* **O que falta integrar:** Substituir o modelo mínimo provisório de `Category` pelo modelo/rotas finais da entidade `Category` assim que estiverem concluídos, e alimentar a seleção de categoria no `RecipeForm.vue` diretamente a partir de `GET /api/categories`.
 
 ## Declaração de IA · AI declaration
 
-Declaramos que utilizamos ferramentas de IA generativa como apoio ao desenvolvimento e estruturação inicial do projeto, em conformidade com as regras estabelecidas.
+Utilizámos ferramentas de IA generativa como apoio ao desenvolvimento do projeto:
+* **O quê e onde:** Apoio na estruturação dos modelos Mongoose (`Recipe` e modelo mínimo `Category`), esquemas de validação com Zod, rotas REST de `/api/recipes` (`server/src/routes/recipes.routes.js`), tratamento centralizado de erros (`server/src/errors.js`), script `seed.js` idempotente e adaptação dos componentes Vue (`RecipeList.vue`, `RecipeDetail.vue`, `RecipeForm.vue` e `api.js`).
+* **Como foi verificado:** Todo o código gerado foi revisto manualmente, adaptado à arquitetura do repositório e testado localmente através do `npm run seed` (executado múltiplas vezes para confirmar idempotência), pedidos HTTP às rotas `/api/recipes` e testes completos no browser (criar, persistência após reload, editar, erros de validação `400` e apagar).
 
 
 ## Perguntas Frequentes 

@@ -1,54 +1,97 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { list } from './api.js'
-import { useLoad } from '../../composables/useLoad.js'
 
+const recipes = ref([])
+const page = ref(1)
 const searchQuery = ref('')
-const { data: recipes, status, error, load: loadRecipes } = useLoad(list)
+const status = ref('loading') // 'loading' | 'ready' | 'error'
+const error = ref('')
 
-// Carregar a lista inicial ao abrir a página
-onMounted(() => {
+async function loadRecipes() {
+  status.value = 'loading'
+  error.value = ''
+  try {
+    const data = await list({ page: page.value, q: searchQuery.value.trim() })
+    recipes.value = Array.isArray(data) ? data : (data.items ?? data.data ?? [])
+    status.value = 'ready'
+  } catch (err) {
+    error.value = err.message || 'Erro ao carregar receitas.'
+    status.value = 'error'
+  }
+}
+
+function handleSearch() {
+  page.value = 1
+  loadRecipes()
+}
+
+watch(page, () => {
   loadRecipes()
 })
 
-// Função para lidar com a submissão da pesquisa
-function handleSearch() {
-  loadRecipes(searchQuery.value)
-}
+onMounted(loadRecipes)
 </script>
 
 <template>
   <div style="padding: 20px;">
-    <h2>Lista de Receitas (TheMealDB)</h2>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+      <h2 style="margin: 0;">Receitas</h2>
+      <RouterLink
+        to="/recipes/new"
+        style="padding: 8px 14px; background: #42b883; color: white; text-decoration: none; border-radius: 4px;"
+      >
+        + Nova Receita
+      </RouterLink>
+    </div>
 
-    <!-- Formulário de Pesquisa (Ficha 05) -->
-    <form @submit.prevent="handleSearch" style="margin: 20px 0;">
-      <input 
-        type="text" 
-        v-model="searchQuery" 
-        placeholder="Pesquisar receita (ex: Chicken, Soup)..." 
-        style="padding: 8px; width: 280px; margin-right: 10px; border: 1px solid #ccc; border-radius: 4px;"
+    <form @submit.prevent="handleSearch" style="display: flex; gap: 8px; margin-bottom: 18px; max-width: 420px;">
+      <input
+        v-model="searchQuery"
+        type="search"
+        placeholder="Pesquisar receita..."
+        style="flex: 1; padding: 6px 10px;"
       />
-      <button type="submit" style="padding: 8px 15px; cursor: pointer;">Pesquisar</button>
+      <button type="submit" style="padding: 6px 12px; cursor: pointer;">
+        Pesquisar
+      </button>
     </form>
 
-    <p v-if="status === 'loading'">A carregar receitas da API...</p>
-    <p v-if="status === 'error'" style="color: red;">
+    <p v-if="status === 'loading'">A carregar receitas...</p>
+
+    <p v-else-if="status === 'error'" style="color: red;">
       Erro ao carregar: {{ error }}
-      <button type="button" @click="loadRecipes()">Retry</button>
+      <button type="button" @click="loadRecipes()" style="margin-left: 8px; cursor: pointer;">
+        Retry
+      </button>
     </p>
 
-    <ul v-if="status === 'ready' && recipes?.length">
-      <li v-for="recipe in recipes" :key="recipe.idMeal" style="margin-bottom: 10px;">
-        <router-link :to="`/recipes/${recipe.idMeal}`">
-          <strong>{{ recipe.strMeal }}</strong>
-        </router-link>
-        <span>— Categoria: {{ recipe.strCategory || 'Desconhecida' }} | Origem: {{ recipe.strArea || 'Desconhecida' }}</span>
-      </li>
-    </ul>
+    <template v-else-if="status === 'ready'">
+      <ul v-if="recipes.length" style="padding-left: 20px;">
+        <li v-for="recipe in recipes" :key="recipe._id" style="margin-bottom: 10px;">
+          <RouterLink :to="`/recipes/${recipe._id}`">
+            <strong>{{ recipe.strMeal }}</strong>
+          </RouterLink>
+          <span>
+            — Categoria: {{ recipe.category?.strCategory || recipe.category || 'Desconhecida' }}
+            | Origem: {{ recipe.strArea || 'Desconhecida' }}
+          </span>
+        </li>
+      </ul>
 
-    <p v-else-if="status === 'ready'" style="color: #666;">
-      Nenhuma receita encontrada para "{{ searchQuery }}".
-    </p>
+      <p v-else style="color: #666;">
+        Nenhuma receita encontrada{{ searchQuery ? ` para "${searchQuery}"` : '' }}.
+      </p>
+
+      <div style="display: flex; align-items: center; gap: 10px; margin-top: 16px;">
+        <button type="button" :disabled="page <= 1" @click="page--" style="padding: 6px 12px; cursor: pointer;">
+          Anterior
+        </button>
+        <span>Página {{ page }}</span>
+        <button type="button" :disabled="recipes.length === 0" @click="page++" style="padding: 6px 12px; cursor: pointer;">
+          Seguinte
+        </button>
+      </div>
+    </template>
   </div>
 </template>

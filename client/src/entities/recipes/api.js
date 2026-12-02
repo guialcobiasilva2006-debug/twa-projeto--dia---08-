@@ -1,31 +1,51 @@
-import { getJSON } from '../../api/getJSON.js'
+const BASE_URL = '/api/recipes'
 
-const BASE_URL = 'https://www.themealdb.com/api/json/v1/1/'
+async function request(url, options = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options,
+  })
 
-const localRecipes = []
+  if (res.status === 204) return null
 
-export async function list(query = '') {
-  const data = await getJSON(`${BASE_URL}search.php?s=${encodeURIComponent(query)}`)
-  const apiRecipes = data.meals || []
-  return [...localRecipes, ...apiRecipes]
-}
-
-export async function get(id) {
-  const localItem = localRecipes.find(r => r.idMeal === String(id))
-  if (localItem) return localItem
-
-  const data = await getJSON(`${BASE_URL}lookup.php?i=${id}`)
-  return data.meals?.[0] ?? null
-}
-
-export function create(item) {
-  const newRecipe = {
-    idMeal: 'local-' + Date.now(),
-    strMeal: item.strMeal || 'Receita Local',
-    strInstructions: item.strInstructions || '',
-    strMealThumb: item.strMealThumb || '',
-    local: true,
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const error = new Error(data.error || 'Erro no pedido')
+    error.status = res.status
+    error.errors = data.errors || null
+    throw error
   }
-  localRecipes.unshift(newRecipe)
-  return newRecipe
+  return data
+}
+
+export function list(params = {}) {
+  const search = new URLSearchParams()
+  if (params.page) search.set('page', params.page)
+  if (params.q) search.set('q', params.q)
+  const qs = search.toString()
+  return request(qs ? `${BASE_URL}?${qs}` : BASE_URL)
+}
+
+export function get(id) {
+  return request(`${BASE_URL}/${id}`)
+}
+
+export function create(payload) {
+  return request(BASE_URL, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function update(id, payload) {
+  return request(`${BASE_URL}/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function remove(id) {
+  return request(`${BASE_URL}/${id}`, {
+    method: 'DELETE',
+  })
 }

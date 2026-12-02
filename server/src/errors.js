@@ -1,3 +1,4 @@
+import mongoose from 'mongoose'
 import { z, ZodError } from 'zod'
 
 export class HttpError extends Error {
@@ -17,6 +18,15 @@ export const fieldErrors = (zodError) =>
 export function errorHandler(err, req, res, next) {
   if (err instanceof ZodError) {
     return res.status(400).json({ errors: fieldErrors(err) })
+  }
+  if (err instanceof mongoose.Error.CastError) {
+    return res.status(404).json({ error: 'not found' })
+  }
+  if (err instanceof mongoose.Error.ValidationError) {
+    const errors = Object.fromEntries(
+      Object.entries(err.errors).map(([k, v]) => [k, v.message])
+    )
+    return res.status(400).json({ errors })
   }
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'invalid JSON body' })

@@ -1,20 +1,17 @@
 import express from 'express'
-import { errorHandler, notFound } from './errors.js'
-import recipesRouter from './entities/recipes/router.js'
+import recipesRouter from './routes/recipes.routes.js'
+import { notFound, errorHandler } from './errors.js'
 
-export const app = express()
-
-app.use((req, res, next) => {
-  console.log(req.method, req.url)
-  next()
-})
+const app = express()
 
 app.use(express.json())
 
 app.use('/api/recipes', recipesRouter)
 
 app.use((req, res, next) => {
-  next(notFound(`no route for ${req.method} ${req.originalUrl}`))
+  next(notFound())
 })
 
 app.use(errorHandler)
+
+export default app

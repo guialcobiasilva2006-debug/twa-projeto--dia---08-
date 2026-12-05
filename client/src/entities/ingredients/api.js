@@ -1,38 +1,51 @@
-const URL = '/api/ingredients'
+const BASE_URL = '/api/ingredients'
 
-export async function list() {
-  const res = await fetch(URL)
-  if (!res.ok) throw new Error('Erro ao listar ingredientes.')
-  return res.json()
+async function request(url, options = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options,
+  })
+
+  if (res.status === 204) return null
+
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const error = new Error(data.error || 'Erro no pedido')
+    error.status = res.status
+    error.errors = data.errors || null
+    throw error
+  }
+  return data
 }
 
-export async function get(id) {
-  const res = await fetch(`${URL}/${id}`)
-  if (!res.ok) throw new Error('Erro ao obter ingrediente.')
-  return res.json()
+export function list(params = {}) {
+  const search = new URLSearchParams()
+  if (params.page) search.set('page', params.page)
+  if (params.q) search.set('q', params.q)
+  const qs = search.toString()
+  return request(qs ? `${BASE_URL}?${qs}` : BASE_URL)
 }
 
-export async function create(ingredient) {
-  const res = await fetch(URL, {
+export function get(id) {
+  return request(`${BASE_URL}/${id}`)
+}
+
+export function create(payload) {
+  return request(BASE_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(ingredient)
+    body: JSON.stringify(payload),
   })
-  if (!res.ok) throw await res.json()
-  return res.json()
 }
 
-export async function update(id, ingredient) {
-  const res = await fetch(`${URL}/${id}`, {
+export function update(id, payload) {
+  return request(`${BASE_URL}/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(ingredient)
+    body: JSON.stringify(payload),
   })
-  if (!res.ok) throw await res.json()
-  return res.json()
 }
 
-export async function remove(id) {
-  const res = await fetch(`${URL}/${id}`, { method: 'DELETE' })
-  if (!res.ok) throw new Error('Erro ao eliminar ingrediente.')
+export function remove(id) {
+  return request(`${BASE_URL}/${id}`, {
+    method: 'DELETE',
+  })
 }

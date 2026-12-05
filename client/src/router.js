@@ -3,6 +3,9 @@ import Home from './Home.vue'
 import RecipeList from './entities/recipes/RecipeList.vue'
 import RecipeDetail from './entities/recipes/RecipeDetail.vue'
 import RecipeForm from './entities/recipes/RecipeForm.vue'
+import IngredientList from './entities/ingredients/IngredientList.vue'
+import IngredientDetail from './entities/ingredients/IngredientDetail.vue'
+import IngredientForm from './entities/ingredients/IngredientForm.vue'
 // mantém aqui os imports das outras entidades do grupo (Categories, Areas, Ingredients)
 
 const routes = [
@@ -11,6 +14,10 @@ const routes = [
   { path: '/recipes/new', component: RecipeForm },
   { path: '/recipes/:id', component: RecipeDetail },
   { path: '/recipes/:id/edit', component: RecipeForm },
+  { path: '/ingredients', component: IngredientList },
+  { path: '/ingredients/:id', component: IngredientDetail },
+  { path: '/ingredients/:id/edit', component: IngredientForm },
+  { path: '/ingredients/new', component: IngredientForm },
   // mantém aqui as rotas das outras entidades do grupo
 ]
 

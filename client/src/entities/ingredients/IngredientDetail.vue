@@ -1,57 +1,95 @@
 <script setup>
-import { watchEffect } from 'vue'
+import { ref, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { get, remove } from './api.js'
-import { useLoad } from '../../composables/useLoad.js'
 
 const route = useRoute()
 const router = useRouter()
-const { data: ingredient, status, error, load } = useLoad(get)
 
-watchEffect(() => {
-  if (route.params.id) load(route.params.id)
-})
+const ingredient = ref(null)
+const status = ref('loading') // 'loading' | 'ready' | 'error'
+const error = ref('')
+const deleting = ref(false)
 
-async function handleDelete() {
-  if (confirm('Tens a certeza que pretendes eliminar este ingrediente?')) {
-    await remove(route.params.id)
-    router.push('/ingredients')
+async function loadIngredient(id) {
+  status.value = 'loading'
+  error.value = ''
+  try {
+    ingredient.value = await get(id)
+    status.value = 'ready'
+  } catch (err) {
+    error.value = err.status === 404 ? 'Ingrediente não encontrado.' : (err.message || 'Erro ao carregar ingrediente.')
+    status.value = 'error'
   }
 }
+
+async function handleDelete() {
+  if (!ingredient.value || deleting.value) return
+  const ok = window.confirm(`Tens a certeza que queres apagar "${ingredient.value.name}"?`)
+  if (!ok) return
+
+  deleting.value = true
+  error.value = ''
+  try {
+    await remove(ingredient.value._id)
+    await router.push('/ingredients')
+  } catch (err) {
+    error.value = err.message || 'Erro ao apagar ingrediente.'
+    status.value = 'error'
+    deleting.value = false
+  }
+}
+
+watchEffect(() => {
+  if (route.params.id) loadIngredient(route.params.id)
+})
 </script>
 
 <template>
-  <p><RouterLink to="/ingredients">← Ingredients</RouterLink></p>
-  
-  <p v-if="status === 'loading'" class="status">Loading…</p>
-  <p v-else-if="status === 'error'" class="status">Error: {{ error }}</p>
-  
-  <template v-else-if="ingredient">
-    <h2>{{ ingredient.name }}</h2>
-    
-    <div class="detail-info">
-      <p><strong>Categoria:</strong> {{ ingredient.category || 'N/D' }}</p>
-      <p><strong>Calorias (por 100g):</strong> {{ ingredient.caloriesPer100g !== undefined && ingredient.caloriesPer100g !== null ? ingredient.caloriesPer100g : 'N/D' }}</p>
-      <p v-if="ingredient.description"><strong>Descrição:</strong> {{ ingredient.description }}</p>
-    </div>
+  <div style="padding: 20px;">
+    <p v-if="status === 'loading'">A carregar detalhes do ingrediente...</p>
 
-    <div class="actions">
-      <RouterLink :to="`/ingredients/${route.params.id}/edit`">
-        <button type="button" class="btn-edit">Editar</button>
-      </RouterLink>
-      
-      <button type="button" @click="handleDelete" class="btn-delete">Eliminar</button>
+    <p v-else-if="status === 'error'" style="color: red;">
+      Erro: {{ error }}
+    </p>
+
+    <div v-else-if="status === 'ready' && ingredient">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <h2 style="margin: 0;">{{ ingredient.name }}</h2>
+        <div style="display: flex; gap: 8px;">
+          <RouterLink
+            :to="`/ingredients/${ingredient._id}/edit`"
+            style="padding: 6px 12px; background: #0066cc; color: white; text-decoration: none; border-radius: 4px;"
+          >
+            Editar
+          </RouterLink>
+          <button
+            type="button"
+            :disabled="deleting"
+            @click="handleDelete"
+            style="padding: 6px 12px; background: #c00; color: white; border: none; border-radius: 4px; cursor: pointer;"
+          >
+            {{ deleting ? 'A apagar...' : 'Apagar' }}
+          </button>
+        </div>
+      </div>
+
+      <p style="margin-top: 12px;">
+        <strong>Categoria:</strong> {{ ingredient.category || 'Desconhecida' }}
+        | <strong>Calorias/100g:</strong> {{ ingredient.caloriesPer100g ?? 'N/D' }}
+      </p>
+
+      <p v-if="ingredient.recipe">
+        <strong>Receita:</strong>
+        <RouterLink :to="`/recipes/${ingredient.recipe._id}`">{{ ingredient.recipe.strMeal }}</RouterLink>
+      </p>
+
+      <h3>Descrição:</h3>
+      <p style="white-space: pre-line; max-width: 650px;">{{ ingredient.description || 'Sem descrição.' }}</p>
+
+      <p style="margin-top: 20px;">
+        <RouterLink to="/ingredients">Voltar à lista</RouterLink>
+      </p>
     </div>
-  </template>
+  </div>
 </template>
-
-<style scoped>
-.detail-info { background: #f9f9f9; padding: 1rem; border-radius: 6px; border: 1px solid #ddd; display: flex; flex-direction: column; gap: 0.5rem; max-width: 480px; margin-bottom: 1rem; }
-.actions { margin-top: 1rem; display: flex; gap: 1rem; }
-button { padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; border: none; color: white; }
-.btn-edit { background-color: #0275d8; }
-.btn-edit:hover { background-color: #025aa5; }
-.btn-delete { background-color: #d9534f; }
-.btn-delete:hover { background-color: #c9302c; }
-.status { color: #666; }
-</style>

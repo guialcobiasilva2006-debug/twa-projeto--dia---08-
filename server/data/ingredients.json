@@ -1,0 +1,14 @@
+[
+  { "name": "Alho", "category": "Vegetal", "caloriesPer100g": 149, "description": "Dentes de alho para temperar carnes, peixes e vegetais." },
+  { "name": "Arroz Agulha", "category": "Outro", "caloriesPer100g": 130, "description": "Cereal de grão branco para acompanhamento ou pratos de forno." },
+  { "name": "Azeite Virgem Extra", "category": "Outro", "caloriesPer100g": 884, "description": "Gordura vegetal de referência para cozinhar e temperar." },
+  { "name": "Banana", "category": "Fruta", "caloriesPer100g": 89, "description": "Fruta energética rica em potássio." },
+  { "name": "Carne Picada de Vaca", "category": "Carne", "caloriesPer100g": 250, "description": "Carne bovina picada para molhos, empadões ou almôndegas." },
+  { "name": "Cebola", "category": "Vegetal", "caloriesPer100g": 40, "description": "Base aromática comum para refogados e pratos de forno." },
+  { "name": "Cenoura", "category": "Vegetal", "caloriesPer100g": 41, "description": "Raiz doce e crocante, ideal crua, cozida ou em sopas." },
+  { "name": "Leite Meio-Gordo", "category": "Lacticínios", "caloriesPer100g": 47, "description": "Lacticínio base para molho branco, sobremesas e bebidas." },
+  { "name": "Maçã", "category": "Fruta", "caloriesPer100g": 52, "description": "Fruta versátil para consumo simples, sobremesas ou saladas." },
+  { "name": "Peito de Frango", "category": "Carne", "caloriesPer100g": 165, "description": "Corte magro de aves, fácil de grelhar, cozer ou saltear." },
+  { "name": "Queijo Ralado", "category": "Lacticínios", "caloriesPer100g": 350, "description": "Queijo curado ralado para gratinar ou finalizar pratos." },
+  { "name": "Tomate", "category": "Vegetal", "caloriesPer100g": 18, "description": "Tomate maduro fresco para molhos, saladas e refogados." }
+]

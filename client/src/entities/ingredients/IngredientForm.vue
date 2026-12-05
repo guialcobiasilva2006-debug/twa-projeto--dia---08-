@@ -1,104 +1,176 @@
 <script setup>
-import { reactive, ref, onMounted } from 'vue'
+import { reactive, ref, computed, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { get, create, update } from './api.js'
 
+const emit = defineEmits(['save'])
 const route = useRoute()
 const router = useRouter()
-const isEdit = !!route.params.id
+
+const CATEGORIES = ['Vegetal', 'Fruta', 'Carne', 'Lacticínios', 'Outro']
+
+const isEdit = computed(() => Boolean(route.params.id))
 
 const draft = reactive({
   name: '',
   category: '',
-  caloriesPer100g: null,
-  description: ''
+  caloriesPer100g: '',
+  description: '',
+  recipe: '',
 })
 
-const errors = ref({})
-const serverError = ref('')
+const serverErrors = ref({})
+const generalError = ref('')
+const loadingItem = ref(false)
+const submitting = ref(false)
 
-onMounted(async () => {
-  if (isEdit) {
-    try {
-      const data = await get(route.params.id)
-      draft.name = data.name
-      draft.category = data.category
-      draft.caloriesPer100g = data.caloriesPer100g
-      draft.description = data.description
-    } catch (err) {
-      serverError.value = 'Erro ao carregar o ingrediente para edição.'
-    }
+const clientErrors = computed(() => {
+  const e = {}
+  if (draft.name.trim().length < 2) e.name = 'O nome deve ter pelo menos 2 caracteres.'
+  if (!draft.category) e.category = 'A categoria é obrigatória.'
+  if (draft.caloriesPer100g !== '' && Number(draft.caloriesPer100g) < 0) {
+    e.caloriesPer100g = 'As calorias não podem ser negativas.'
   }
+  return e
 })
 
-async function save() {
-  errors.value = {}
-  serverError.value = ''
+const errors = computed(() => ({
+  ...clientErrors.value,
+  ...serverErrors.value,
+}))
+
+const isValid = computed(() => Object.keys(clientErrors.value).length === 0)
+
+async function initForm() {
+  serverErrors.value = {}
+  generalError.value = ''
+
+  if (!isEdit.value) {
+    draft.name = ''
+    draft.category = ''
+    draft.caloriesPer100g = ''
+    draft.description = ''
+    draft.recipe = ''
+    return
+  }
+
+  loadingItem.value = true
   try {
-    if (isEdit) {
-      await update(route.params.id, draft)
-    } else {
-      await create(draft)
-    }
-    router.push('/ingredients')
+    const existing = await get(route.params.id)
+    draft.name = existing.name ?? ''
+    draft.category = existing.category ?? ''
+    draft.caloriesPer100g = existing.caloriesPer100g ?? ''
+    draft.description = existing.description ?? ''
+    draft.recipe = existing.recipe?._id ?? existing.recipe ?? ''
   } catch (err) {
-    if (err && err.errors) {
-      errors.value = err.errors
-    } else {
-      serverError.value = err.error || 'Erro ao guardar o ingrediente.'
-    }
+    generalError.value = err.message || 'Erro ao carregar ingrediente.'
+  } finally {
+    loadingItem.value = false
   }
 }
+
+async function handleSubmit() {
+  serverErrors.value = {}
+  generalError.value = ''
+
+  if (!isValid.value || submitting.value) return
+  submitting.value = true
+
+  const payload = {
+    name: draft.name.trim(),
+    category: draft.category,
+    description: draft.description.trim(),
+    recipe: draft.recipe.trim() || null,
+  }
+  if (draft.caloriesPer100g !== '') payload.caloriesPer100g = Number(draft.caloriesPer100g)
+
+  try {
+    if (isEdit.value) {
+      const updated = await update(route.params.id, payload)
+      emit('save', updated)
+      await router.push(`/ingredients/${updated._id || route.params.id}`)
+    } else {
+      const created = await create(payload)
+      emit('save', created)
+      await router.push(`/ingredients/${created._id}`)
+    }
+  } catch (err) {
+    if (err.status === 400 && err.errors && typeof err.errors === 'object') {
+      serverErrors.value = err.errors
+    } else {
+      generalError.value = err.message || 'Erro ao guardar ingrediente.'
+    }
+  } finally {
+    submitting.value = false
+  }
+}
+
+watchEffect(() => {
+  initForm()
+})
 </script>
 
 <template>
-  <p><RouterLink to="/ingredients">← Ingredients</RouterLink></p>
-  <h2>{{ isEdit ? 'Editar Ingrediente' : 'Novo Ingrediente' }}</h2>
+  <div style="padding: 20px;">
+    <h2>{{ isEdit ? 'Editar Ingrediente' : 'Adicionar Novo Ingrediente' }}</h2>
 
-  <p v-if="serverError" class="error-global">{{ serverError }}</p>
+    <p v-if="loadingItem">A carregar ingrediente...</p>
+    <p v-if="generalError" style="color: red; font-size: 0.9rem;">{{ generalError }}</p>
 
-  <form @submit.prevent="save" class="form">
-    <div class="field">
-      <label>Nome:</label>
-      <input v-model.trim="draft.name" type="text" />
-      <span v-if="errors.name" class="field-error">{{ errors.name }}</span>
-    </div>
+    <form
+      v-if="!loadingItem"
+      @submit.prevent="handleSubmit"
+      novalidate
+      style="display: flex; flex-direction: column; gap: 10px; max-width: 400px;"
+    >
+      <div>
+        <label>Nome do Ingrediente: *</label><br>
+        <input v-model.trim="draft.name" style="width: 100%; padding: 6px;" />
+        <span v-if="errors.name" style="color: red; font-size: 0.85rem;">{{ errors.name }}</span>
+      </div>
 
-    <div class="field">
-      <label>Categoria:</label>
-      <select v-model="draft.category">
-        <option disabled value="">Selecione uma categoria</option>
-        <option value="Vegetal">Vegetal</option>
-        <option value="Fruta">Fruta</option>
-        <option value="Carne">Carne</option>
-        <option value="Lacticínios">Lacticínios</option>
-        <option value="Outro">Outro</option>
-      </select>
-      <span v-if="errors.category" class="field-error">{{ errors.category }}</span>
-    </div>
+      <div>
+        <label>Categoria: *</label><br>
+        <select v-model="draft.category" style="width: 100%; padding: 6px;">
+          <option value="" disabled>Escolhe uma categoria</option>
+          <option v-for="c in CATEGORIES" :key="c" :value="c">{{ c }}</option>
+        </select>
+        <span v-if="errors.category" style="color: red; font-size: 0.85rem;">{{ errors.category }}</span>
+      </div>
 
-    <div class="field">
-      <label>Calorias (por 100g):</label>
-      <input v-model.number="draft.caloriesPer100g" type="number" min="0" />
-      <span v-if="errors.caloriesPer100g" class="field-error">{{ errors.caloriesPer100g }}</span>
-    </div>
+      <div>
+        <label>Calorias por 100g:</label><br>
+        <input v-model="draft.caloriesPer100g" type="number" min="0" style="width: 100%; padding: 6px;" />
+        <span v-if="errors.caloriesPer100g" style="color: red; font-size: 0.85rem;">{{ errors.caloriesPer100g }}</span>
+      </div>
 
-    <div class="field">
-      <label>Descrição:</label>
-      <textarea v-model.trim="draft.description"></textarea>
-      <span v-if="errors.description" class="field-error">{{ errors.description }}</span>
-    </div>
+      <div>
+        <label>Descrição:</label><br>
+        <textarea v-model.trim="draft.description" rows="4" style="width: 100%; padding: 6px;"></textarea>
+        <span v-if="errors.description" style="color: red; font-size: 0.85rem;">{{ errors.description }}</span>
+      </div>
 
-    <button type="submit" class="btn-save">{{ isEdit ? 'Guardar Alterações' : 'Criar' }}</button>
-  </form>
+      <div>
+        <label>ID da Receita (ObjectId, opcional):</label><br>
+        <input
+          v-model.trim="draft.recipe"
+          placeholder="ex.: 6b0d6f7e3ce861f280556b0b"
+          style="width: 100%; padding: 6px;"
+        />
+        <span v-if="errors.recipe" style="color: red; font-size: 0.85rem;">{{ errors.recipe }}</span>
+      </div>
+
+      <button
+        type="submit"
+        :disabled="!isValid || submitting"
+        style="padding: 10px; background: #42b883; color: white; border: none; border-radius: 4px; cursor: pointer;"
+      >
+        {{ submitting ? 'A guardar...' : (isEdit ? 'Guardar Alterações' : 'Guardar Ingrediente') }}
+      </button>
+    </form>
+
+    <p style="margin-top: 15px;">
+      <RouterLink to="/ingredients">Voltar à lista</RouterLink>
+    </p>
+  </div>
 </template>
-
-<style scoped>
-.form { display: flex; flex-direction: column; gap: 1rem; max-width: 400px; margin-top: 1rem; }
-.field { display: flex; flex-direction: column; gap: 0.25rem; }
-input, select, textarea { padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; }
-.field-error { color: #d9534f; font-size: 0.85rem; font-weight: bold; }
-.error-global { color: #d9534f; margin-bottom: 1rem; font-weight: bold; }
-.btn-save { padding: 0.5rem 1rem; background-color: #5cb85c; color: white; border: none; border-radius: 4px; cursor: pointer; }
-.btn-save:hover { background-color: #4cae4c; }
-</style>

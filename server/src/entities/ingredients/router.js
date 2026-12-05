@@ -1,81 +1,67 @@
-import express from 'express'
-import Ingredient from './model.js'
-import mongoose from 'mongoose'
+import { Router } from 'express'
+import { Ingredient } from './model.js'
+import { ingredientSchema } from './schema.js'
+import { validate } from '../../validate.js'
+import { HttpError } from '../../errors.js'
 
-const router = express.Router()
+const router = Router()
 
-// GET / - Listar todos
+// GET /api/ingredients?page=1&q=chicken
 router.get('/', async (req, res) => {
-  try {
-    const ingredients = await Ingredient.find({})
-    res.json(ingredients) // <- Corrigido para enviar o array diretamente
-  } catch (err) {
-    console.error('Erro ao listar ingredientes:', err)
-    res.status(500).json({ error: 'Erro interno ao listar ingredientes.' })
+  const page = req.query.page === undefined
+    ? undefined
+    : Math.max(1, Number.parseInt(req.query.page, 10) || 1)
+  const limit = 10
+
+  const filter = {}
+  if (req.query.q) {
+    const q = String(req.query.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    filter.name = { $regex: q, $options: 'i' }
   }
+
+  const query = Ingredient.find(filter).sort('name')
+
+  if (page === undefined) return res.json(await query)
+
+  const count = await Ingredient.countDocuments(filter)
+  const pages = Math.max(1, Math.ceil(count / limit))
+  if (page > pages) throw new HttpError(404, `page ${page} of ${pages}`)
+
+  const results = await query.skip((page - 1) * limit).limit(limit)
+  res.json({ count, page, pages, results })
 })
 
-// GET /:id - Obter um específico
+// GET /api/ingredients/:id
 router.get('/:id', async (req, res) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(404).json({ error: 'ID mal formado.' })
-    }
-    const ingredient = await Ingredient.findById(req.params.id)
-    if (!ingredient) return res.status(404).json({ error: 'Ingrediente não encontrado.' })
-    res.json(ingredient)
-  } catch (err) {
-    res.status(500).json({ error: 'Erro interno ao procurar o ingrediente.' })
-  }
+  const ingredient = await Ingredient.findById(req.params.id)
+    .populate('recipe', 'strMeal strMealThumb')
+    .orFail(new HttpError(404, 'Ingrediente não encontrado'))
+
+  res.json(ingredient)
 })
 
-// POST / - Criar novo
-router.post('/', async (req, res) => {
-  try {
-    const newIngredient = new Ingredient(req.body)
-    const saved = await newIngredient.save()
-    res.status(201).json(saved)
-  } catch (err) {
-    if (err.name === 'ValidationError') {
-      const errors = {}
-      for (let field in err.errors) errors[field] = err.errors[field].message
-      return res.status(400).json({ errors })
-    }
-    res.status(500).json({ error: 'Erro ao criar ingrediente.' })
-  }
+// POST /api/ingredients
+router.post('/', validate(ingredientSchema), async (req, res) => {
+  const ingredient = await Ingredient.create(req.body)
+  res.status(201).location(`/api/ingredients/${ingredient._id}`).json(ingredient)
 })
 
-// PUT /:id - Atualizar
-router.put('/:id', async (req, res) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(404).json({ error: 'ID mal formado.' })
-    }
-    const updated = await Ingredient.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true })
-    if (!updated) return res.status(404).json({ error: 'Ingrediente não encontrado.' })
-    res.json(updated)
-  } catch (err) {
-    if (err.name === 'ValidationError') {
-      const errors = {}
-      for (let field in err.errors) errors[field] = err.errors[field].message
-      return res.status(400).json({ errors })
-    }
-    res.status(500).json({ error: 'Erro ao atualizar ingrediente.' })
-  }
+const opts = { returnDocument: 'after', runValidators: true }
+
+// PUT /api/ingredients/:id
+router.put('/:id', validate(ingredientSchema), async (req, res) => {
+  const ingredient = await Ingredient.findByIdAndUpdate(req.params.id, req.body, opts)
+    .orFail(new HttpError(404, 'Ingrediente não encontrado'))
+
+  res.json(ingredient)
 })
 
-// DELETE /:id - Apagar
+// DELETE /api/ingredients/:id
 router.delete('/:id', async (req, res) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(404).json({ error: 'ID mal formado.' })
-    }
-    const deleted = await Ingredient.findByIdAndDelete(req.params.id)
-    if (!deleted) return res.status(404).json({ error: 'Ingrediente não encontrado.' })
-    res.status(204).send()
-  } catch (err) {
-    res.status(500).json({ error: 'Erro ao apagar ingrediente.' })
-  }
+  await Ingredient.findByIdAndDelete(req.params.id).orFail(
+    new HttpError(404, 'Ingrediente não encontrado')
+  )
+  res.status(204).end()
 })
 
 export default router

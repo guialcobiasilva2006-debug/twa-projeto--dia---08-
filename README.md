@@ -8,10 +8,10 @@ Turma: Dia
 
 | Membro · Member | Nº | Entidade · Entity | Endpoints da API pública (lista · um item) · Public API endpoints (list · one item) |
 | :--- | :--- | :--- | :--- |
-| Gonçalo Pereira | a22403631 | Receita (Recipe) | GET /search.php?s= · GET /lookup.php?i=:id[cite: 9] |
-| Guilherme Silva | a22403214 | Ingrediente (Ingredient) | GET /list.php?i=list · GET /filter.php?i=:ingrediente[cite: 9] |
-| Gonçalo Dias | a22404774 | Categoria (Category) | GET /categories.php · GET /filter.php?c=:categoria[cite: 9] |
-| David Moreira | a22408312 | Área/Origem (Area) | GET /list.php?a=list · GET /filter.php?a=:area[cite: 9] |
+| Gonçalo Pereira | a22403631 | Receita (Recipe) | GET /search.php?s= · GET /lookup.php?i=:id |
+| Guilherme Silva | a22403214 | Ingrediente (Ingredient) | GET /list.php?i=list · GET /filter.php?i=:ingrediente |
+| Gonçalo Dias | a22404774 | Categoria (Category) | GET /categories.php · GET /filter.php?c=:categoria |
+| David Moreira | a22408312 | Área/Origem (Area) | GET /list.php?a=list · GET /filter.php?a=:area |
 
 *Uma entidade por membro, de ponta a ponta: ecrãs Vue (M1), modelo e endpoints (M2), secção do relatório (M3) — e as perguntas da parte B do teste são sobre a tua entidade.
 
@@ -24,42 +24,90 @@ Turma: Dia
 
 ## Como correr · How to run
 
-1. Garantir que o **MongoDB** está a correr localmente na porta `27017`.
-2. Configurar o ficheiro `server/.env` com `PORT=3000` e `MONGODB_URI=mongodb://127.0.0.1:27017/twa-projeto`.
+Requisitos: Node.js 22.9+, npm, e o **MongoDB Community Server** a correr localmente na porta `27017`.
 
 ```sh
-# 1. Popular a base de dados (seed idempotente) e arrancar o servidor
+# Terminal 1 — servidor (API em http://localhost:3000)
 cd server
 npm install
-npm run seed
-npm run dev      # http://localhost:3000
+npm run seed     # cria os dados iniciais; pode correr várias vezes sem duplicar
+npm run dev
 
-# 2. Num segundo terminal, arrancar o cliente Vue
+# Terminal 2 — cliente Vue (http://localhost:5173)
 cd client
 npm install
-npm run dev      # http://localhost:5173
+npm run dev
 ```
+
+* A configuração está em `server/.env.example` (`PORT=3000`, `MONGODB_URI=mongodb://127.0.0.1:27017/twa`). Sem `.env` o servidor usa esses mesmos valores por omissão; para os mudar, copiar `.env.example` para `server/.env` (o `.env` não vai para o repositório).
+* O cliente fala com a API através do proxy do Vite (`/api` → `http://localhost:3000`, em `client/vite.config.js`): é preciso ter os dois `npm run dev` a correr.
+* O `npm run seed` corre por ordem: categorias → ingredientes → áreas (as áreas apontam para os ingredientes).
 
 ## Estrutura · Structure
 
-`client/` frontend Vue 3 + Vite + Vue Router (M1)[cite: 8]
+`client/` frontend Vue 3 + Vite + Vue Router (M1)
 * `src/`
-  * `main.js` — `createApp(App).use(router).mount('#app')`[cite: 8]
-  * `App.vue` — navegação / navigation[cite: 8]
-  * `router.js` — uma rota por ecrã (Aula 06) / *one route per screen*[cite: 8]
-  * `Home.vue` — página inicial: tema, grupo / *home page: theme, group*[cite: 8]
-  * `api/getJSON.js` — o fetch das fichas: `res.ok` + JSON / *the fetch from the fichas*[cite: 8]
-  * `entities/` — pasta com as entidades do projeto[cite: 8]
-* `public/data/items.json` — dados do exemplo / *example data*[cite: 8]
-`server/` API Express + MongoDB — a partir da Aula 08 (M2) / *from Aula 08 (M2)*[cite: 8]
+  * `main.js` — `createApp(App).use(router).mount('#app')`
+  * `App.vue` — navegação / navigation
+  * `router.js` — uma rota por ecrã (Aula 06) / *one route per screen*
+  * `Home.vue` — página inicial: tema, grupo / *home page: theme, group*
+  * `api/getJSON.js` — o fetch das fichas: `res.ok` + JSON / *the fetch from the fichas*
+  * `entities/` — pasta com as entidades do projeto
+* `public/data/items.json` — dados do exemplo / *example data*
+`server/` API Express + MongoDB — a partir da Aula 08 (M2) / *from Aula 08 (M2)*
 
-> **Regra:** Uma pasta por entidade em `client/src/entities/<entidade>/`, com `api.js`, `<Entidade>List.vue`, `<Entidade>Detail.vue` e, no M1, `<Entidade>Form.vue`. As rotas da entidade entram no `router.js` e o link na `App.vue` — ver os comentários[cite: 8].
+> **Regra:** Uma pasta por entidade em `client/src/entities/<entidade>/`, com `api.js`, `<Entidade>List.vue`, `<Entidade>Detail.vue` e, no M1, `<Entidade>Form.vue`. As rotas da entidade entram no `router.js` e o link na `App.vue` — ver os comentários.
 ## Calendário · Calendar
 
 | Marco · Milestone | O quê · What | Peso · Weight | Prazo · Deadline |
+| :--- | :--- | :--- | :--- |
+| M1 | Vue sobre a API pública: lista, detalhe, formulário, routing — um ecrã por membro · Vue over the public API: list, detail, form, routing — one screen per member | 10% | dom. · Sun 08/11/2026 |
 | M2 | API própria Node + Express + MongoDB — uma entidade por membro, com relações; o frontend passa a usá-la · your own API — one entity per member, with relations; the frontend switches to it | 15% | dom. · Sun 06/12/2026 |
+| M3 | PWA + Canvas + relatório ≤ 2 páginas + apresentação no workshop de 14/01 · PWA + Canvas + report ≤ 2 pages + presentation at the 14/01 workshop | 15% | dom. · Sun 17/01/2027 |
 
-## M2 — API Própria (Entidade Receita / Recipe)
+## Quem fez o quê · Who did what
+
+| Membro | Entidade | Servidor (`server/src/entities/<entidade>/`) | Cliente (`client/src/entities/<entidade>/`) | Parte comum |
+| :--- | :--- | :--- | :--- | :--- |
+| Gonçalo Pereira | Receita (`recipes`) | `schema.js`, `router.js`, `data.js`; `src/models/recipe.model.js` e `src/routes/recipes.routes.js` | `RecipeList`, `RecipeDetail`, `RecipeForm`, `api.js` | estrutura base do `server/` (`app.js`, `config.js`, `errors.js`, `validate.js`, `.env.example`), `Home.vue` |
+| Guilherme Silva | Ingrediente (`ingredients`) | `model.js`, `schema.js`, `router.js`, `seed.js`, `data/ingredients.json` | `IngredientList`, `IngredientDetail`, `IngredientForm`, `api.js` | repositório inicial, proxy do Vite |
+| Gonçalo Dias | Categoria (`categories`) | `model.js`, `schema.js`, `router.js`, `seed.js`, `data/categories.json` | `CategoryList`, `CategoryDetail`, `CategoryForm`, `api.js` | ligação ao MongoDB (`db.js`, `server.js`), ramos do Mongoose no `errors.js`, `src/seed.js` e script `seed` |
+| David Moreira | Área/Origem (`areas`) | `model.js`, `schema.js`, `router.js`, `seed.js`, `data/areas.json` | `AreaList`, `AreaDetail`, `AreaForm`, `api.js`, rotas das áreas no `router.js` | — |
+
+## M2 — Endpoints da API · API endpoints
+
+Todas as rotas respondem em JSON: `400 { "errors": { "campo": "mensagem" } }` quando a validação falha, `404 { "error": "…" }` quando o id não existe ou está mal formado, e `404` em JSON para rotas que não existem.
+
+### Relações entre entidades
+
+| Entidade (guarda o `ref`) | Campo | Aponta para | Resolvido com `populate` em |
+| :--- | :--- | :--- | :--- |
+| Receita | `category` | Categoria | ver a secção das Receitas abaixo |
+| Ingrediente | `recipe` | Receita | `GET /api/ingredients/:id` |
+| Categoria | `featuredRecipe` | Receita | `GET /api/categories/:id` |
+| Área | `signatureIngredient` | Ingrediente | `GET /api/areas/:id` |
+
+Em todos os casos o `ref` fica do lado que tem «um»: nenhuma entidade guarda listas de `_id` de outra.
+
+### Endpoints de `/api/categories` (Gonçalo Dias · a22404774)
+
+| Método | Endpoint | Descrição | Respostas |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/categories` | Lista ordenada por nome; pesquisa (`?q=`) e paginação (`?page=`, 10 por página). | `200`, `404` |
+| `GET` | `/api/categories/:id` | Detalhe por `_id`, com `.populate('featuredRecipe')`. | `200`, `404` |
+| `POST` | `/api/categories` | Valida com Zod e cria. | `201`, `400` |
+| `PUT` | `/api/categories/:id` | Valida com Zod e atualiza. | `200`, `400`, `404` |
+| `DELETE` | `/api/categories/:id` | Remove. | `204`, `404` |
+
+### Endpoints de `/api/ingredients` (Guilherme Silva · a22403214)
+
+| Método | Endpoint | Descrição | Respostas |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/ingredients` | Lista ordenada por nome; pesquisa (`?q=`) e paginação (`?page=`, 10 por página). | `200`, `404` |
+| `GET` | `/api/ingredients/:id` | Detalhe por `_id`, com `.populate('recipe')`. | `200`, `404` |
+| `POST` | `/api/ingredients` | Valida com Zod e cria. | `201`, `400` |
+| `PUT` | `/api/ingredients/:id` | Valida com Zod e atualiza. | `200`, `400`, `404` |
+| `DELETE` | `/api/ingredients/:id` | Remove. | `204`, `404` |
 
 ### Endpoints de `/api/recipes` (Gonçalo Pereira · a22403631)
 
@@ -94,12 +142,43 @@ npm run dev      # http://localhost:5173
 * Os pratos de exemplo (`meals`) ficam **embutidos** na área: só existem dentro dela.
 * As regras do `schema.js` (zod) e do `model.js` são as do `AreaForm.vue`: nome com pelo menos 3 caracteres e descrição obrigatória com pelo menos 5.
 
+## O que corrigimos do M1 · M1 fixes
+
+No M1 os quatro ecrãs liam da API pública (TheMealDB) e o «criar» guardava num array em memória, que se perdia com um F5. As correções abaixo foram feitas depois do prazo do M1 (08/11) e veem-se no histórico do git.
+
+**Comum às quatro entidades**
+* O `api.js` de cada entidade deixou de chamar a TheMealDB e de usar o array local: `list()`, `get()` e `create()` passaram a falar com a nossa API (`/api/<entidade>`, pelo proxy do Vite) e foram acrescentados `update()` e `remove()`. Os erros do servidor chegam aos ecrãs com o estado e as mensagens por campo.
+* No M1 não havia edição: o `<Entidade>Form.vue` passou a servir para criar e para editar, com a rota nova `/<entidade>/:id/edit`.
+* O detalhe passou a ter **apagar**, com confirmação.
+* Os erros 400 da API aparecem no formulário, ao lado do campo.
+* Os links da lista e o detalhe passaram a usar o identificador da nossa API em vez do nome/slug da TheMealDB.
+
+**Receitas (Gonçalo Pereira)**
+* Lista com pesquisa (`?q`) e paginação (`?page`) pedidas à API; formulário de criar/editar com erros do servidor; apagar no detalhe.
+
+**Ingredientes (Guilherme Silva)**
+* No M1 o detalhe de um ingrediente era a lista de receitas que o usam (`filter.php?i=`); passou a ser o documento do ingrediente, com a receita associada resolvida por `populate`.
+* Lista com pesquisa e paginação pedidas à API; formulário de criar/editar com erros do servidor; apagar no detalhe.
+
+**Categorias (Gonçalo Dias)**
+* No M1 o detalhe de uma categoria era só a lista de refeições (`filter.php?c=`); passou a ser o documento da categoria, com a receita em destaque resolvida por `populate`.
+* Lista com pesquisa e paginação pedidas à API; formulário de criar/editar com erros do servidor; apagar no detalhe.
+
+**Áreas/Origens (David Moreira)**
+* No M1 o detalhe de uma área era a lista de refeições da TheMealDB (`filter.php?a=`), identificada pelo nome; passou a ser o documento da área (por `_id`), com o ingrediente característico resolvido por `populate` e os pratos de exemplo.
+* A paginação era um `slice` no cliente sobre a lista inteira; passou a ser feita pelo servidor (`?page`), com pesquisa (`?q`) e filtro por continente.
+* As rotas das áreas tinham desaparecido do `client/src/router.js` numa alteração posterior ao M1 (o link «Áreas/Origens» deixou de abrir); foram repostas, mais a de editar.
+
 ## Declaração de IA · AI declaration
 
 Utilizámos ferramentas de IA generativa como apoio ao desenvolvimento do projeto:
-* **O quê e onde:** Apoio na estruturação dos modelos Mongoose (`Recipe` e modelo mínimo `Category`), esquemas de validação com Zod, rotas REST de `/api/recipes` (`server/src/routes/recipes.routes.js`), tratamento centralizado de erros (`server/src/errors.js`), script `seed.js` idempotente e adaptação dos componentes Vue (`RecipeList.vue`, `RecipeDetail.vue`, `RecipeForm.vue` e `api.js`).
-* **Como foi verificado:** Todo o código gerado foi revisto manualmente, adaptado à arquitetura do repositório e testado localmente através do `npm run seed` (executado múltiplas vezes para confirmar idempotência), pedidos HTTP às rotas `/api/recipes` e testes completos no browser (criar, persistência após reload, editar, erros de validação `400` e apagar).
-
+* **Receitas (Gonçalo Pereira) — o quê e onde:** Apoio na estruturação dos modelos Mongoose (`Recipe` e modelo mínimo `Category`), esquemas de validação com Zod, rotas REST de `/api/recipes` (`server/src/routes/recipes.routes.js`), tratamento centralizado de erros (`server/src/errors.js`), script `seed.js` idempotente e adaptação dos componentes Vue (`RecipeList.vue`, `RecipeDetail.vue`, `RecipeForm.vue` e `api.js`).
+* **Receitas — como foi verificado:** Todo o código gerado foi revisto manualmente, adaptado à arquitetura do repositório e testado localmente através do `npm run seed` (executado múltiplas vezes para confirmar idempotência), pedidos HTTP às rotas `/api/recipes` e testes completos no browser (criar, persistência após reload, editar, erros de validação `400` e apagar).
+* **Categorias (Gonçalo Dias) — o quê e onde:** apoio de IA (Claude Sonnet 4.6, indicado como co-autor nos commits) nas correções do cliente (`client/src/entities/categories/`: `api.js`, `CategoryList`, `CategoryDetail`, `CategoryForm`) e nas rotas `/categories` do `client/src/router.js` (commit `d240c11`).
+* **Categorias — como foi verificado:** `npm run seed` cria 14 categorias sem duplicar; pedidos às rotas: lista paginada (`?page=1` → `{ count, page, pages, results }`), detalhe por `_id` (200), id mal formado (`/abc` → 404 em JSON), POST com dados inválidos (400 com erros por campo).
+* **Ingredientes (Guilherme Silva):** os commits da entidade não indicam uso de IA. Verificação: `npm run seed` cria 12 ingredientes sem duplicar; lista, detalhe por `_id` (200), `/abc` → 404 em JSON e POST com dados inválidos → 400 com erros por campo.
+* **Áreas/Origens (David Moreira) — o quê e onde:** apoio de IA (Claude) no modelo Mongoose, no `seed.js`, no `data/areas.json` e no `router.js` sobre o MongoDB (`server/src/entities/areas/`), e na ligação dos ecrãs Vue à API (`client/src/entities/areas/`: `api.js`, `AreaList`, `AreaDetail`, `AreaForm`).
+* **Áreas/Origens — como foi verificado:** `npm run seed` corrido duas vezes (12 áreas, sem duplicar); pedidos a todas as rotas com dados válidos e inválidos (200/201/204, 400 com erros por campo, 404 em JSON para `/abc` e ids inexistentes); teste no browser através do proxy do Vite (lista, criar + F5, editar, erro 400 no formulário, apagar). O código foi revisto e é explicado pelo autor.
 
 ## Perguntas Frequentes 
 1. A API não tem detalhe por ID, só lista. O detalhe pode usar list() e find?

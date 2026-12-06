@@ -1,34 +1,62 @@
 <script setup>
-import { watchEffect } from 'vue'
-import { useRoute } from 'vue-router'
-import { get } from './api.js'
+import { ref, watchEffect } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useLoad } from '../../composables/useLoad.js'
+import { get, remove } from './api.js'
 
 const route = useRoute()
-const { data: meals, status, error, load } = useLoad(get)
+const router = useRouter()
+const { data: category, status, error, load } = useLoad(get)
+const deleteError = ref('')
 
 watchEffect(() => {
   if (route.params.id) load(route.params.id)
 })
+
+async function onDelete() {
+  if (!confirm(`Apagar a categoria "${category.value.name}"?`)) return
+  deleteError.value = ''
+  try {
+    await remove(route.params.id)
+    router.push('/categories')
+  } catch (err) {
+    deleteError.value = err.message
+  }
+}
 </script>
 
 <template>
-  <p><RouterLink to="/categories">← Categories</RouterLink></p>
-  <p v-if="status === 'loading'" class="status">Loading…</p>
-  <p v-else-if="status === 'error'" class="status">Error: {{ error }}</p>
-  <template v-else-if="status === 'ready'">
-    <h2>{{ route.params.id }}</h2>
-    <ul>
-      <li v-for="meal in meals" :key="meal.idMeal">
-        <img :src="meal.strMealThumb" :alt="meal.strMeal" width="60" />
-        {{ meal.strMeal }}
-      </li>
-    </ul>
+  <p><RouterLink to="/categories">← Voltar às Categorias</RouterLink></p>
+
+  <p v-if="status === 'loading'">A carregar…</p>
+  <p v-else-if="status === 'error'">Erro: {{ error }}</p>
+
+  <template v-else-if="status === 'ready' && category">
+    <div class="header">
+      <img v-if="category.thumb" :src="category.thumb" :alt="category.name" width="80" />
+      <h2>{{ category.name }}</h2>
+    </div>
+    <p v-if="category.description">{{ category.description }}</p>
+
+    <p>
+      <strong>Receita em destaque:</strong>
+      <RouterLink v-if="category.featuredRecipe" :to="`/recipes/${category.featuredRecipe._id}`">
+        {{ category.featuredRecipe.name }}
+      </RouterLink>
+      <span v-else> nenhuma</span>
+    </p>
+
+    <div class="actions">
+      <RouterLink :to="`/categories/${category._id}/edit`">Editar</RouterLink>
+      <button type="button" @click="onDelete">Apagar</button>
+    </div>
+    <p v-if="deleteError" class="error">{{ deleteError }}</p>
   </template>
 </template>
 
 <style scoped>
-ul { list-style: none; padding: 0; }
-li { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid #ddd; }
-img { border-radius: 4px; }
+.header { display: flex; align-items: center; gap: 1rem; }
+img { border-radius: 6px; }
+.actions { display: flex; gap: 1rem; align-items: center; margin-top: 1.5rem; }
+.error { color: #c00; }
 </style>

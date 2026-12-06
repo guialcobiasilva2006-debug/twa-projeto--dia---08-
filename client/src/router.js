@@ -1,5 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from './Home.vue'
+import CategoryList from './entities/categories/CategoryList.vue'
+import CategoryDetail from './entities/categories/CategoryDetail.vue'
+import CategoryForm from './entities/categories/CategoryForm.vue'
 import RecipeList from './entities/recipes/RecipeList.vue'
 import RecipeDetail from './entities/recipes/RecipeDetail.vue'
 import RecipeForm from './entities/recipes/RecipeForm.vue'
@@ -25,7 +28,10 @@ const routes = [
   { path: '/areas/new', component: AreaForm },
   { path: '/areas/:id', component: AreaDetail },
   { path: '/areas/:id/edit', component: AreaForm },
-  // mantém aqui as rotas das outras entidades do grupo
+  { path: '/categories', component: CategoryList },
+  { path: '/categories/new', component: CategoryForm },
+  { path: '/categories/:id', component: CategoryDetail },
+  { path: '/categories/:id/edit', component: CategoryForm },
 ]
 
 export const router = createRouter({

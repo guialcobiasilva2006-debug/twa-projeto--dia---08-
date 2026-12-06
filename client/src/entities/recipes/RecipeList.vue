@@ -69,7 +69,7 @@ onMounted(loadRecipes)
     <template v-else-if="status === 'ready'">
       <ul v-if="recipes.length" style="padding-left: 20px;">
         <li v-for="recipe in recipes" :key="recipe._id" style="margin-bottom: 10px;">
-          <RouterLink :to="`/recipes/${recipe._id}`">
+          <RouterLink :to="`/recipes/${recipe.id}`">
             <strong>{{ recipe.strMeal }}</strong>
           </RouterLink>
           <span>

@@ -1,68 +1,72 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { list } from './api.js'
 import { useLoad } from '../../composables/useLoad.js'
-import { store } from '../../store.js'
 
-const PAGE_SIZE = 5
 const route = useRoute()
 const router = useRouter()
-
-const { data: allCategories, status, error, load } = useLoad(list)
-
-onMounted(() => {
-  load()
-})
+const { data, status, error, load } = useLoad(list)
 
 const page = computed(() => Number(route.query.page) || 1)
+const q = ref(route.query.q || '')
 
-const totalPages = computed(() =>
-  allCategories.value ? Math.ceil(allCategories.value.length / PAGE_SIZE) : 1
-)
+function reload() {
+  load({ page: page.value, q: route.query.q })
+}
+watch(() => route.query, reload, { immediate: true })
 
-const categories = computed(() => {
-  if (!allCategories.value) return []
-  const start = (page.value - 1) * PAGE_SIZE
-  return allCategories.value.slice(start, start + PAGE_SIZE)
-})
+function search() {
+  router.push({ query: { page: 1, q: q.value || undefined } })
+}
 
 function goTo(p) {
-  router.push({ query: { page: p } })
+  router.push({ query: { ...route.query, page: p } })
 }
+
+const categories = computed(() => data.value?.results ?? data.value ?? [])
+const pages = computed(() => data.value?.pages ?? 1)
 </script>
 
 <template>
-  <h2>Categories</h2>
-  <p v-if="status === 'loading'" class="status">Loading…</p>
+  <h2>Categorias</h2>
+
+  <RouterLink to="/categories/new" class="btn-new">+ Nova Categoria</RouterLink>
+
+  <form class="filters" @submit.prevent="search">
+    <input v-model.trim="q" placeholder="Procurar por nome…" />
+    <button type="submit">Procurar</button>
+  </form>
+
+  <p v-if="status === 'loading'" class="status">A carregar…</p>
   <p v-else-if="status === 'error'" class="status">
-    Error: {{ error }} <button type="button" @click="load">Retry</button>
+    Erro: {{ error }} <button type="button" @click="reload">Tentar outra vez</button>
   </p>
-  <template v-else>
-    <RouterLink to="/categories/new" class="btn-new">+ Nova Categoria</RouterLink>
-    <ul v-if="store.categories.length">
-      <li v-for="item in store.categories" :key="'local-' + item.strCategory" class="local">
-        {{ item.strCategory }} <em>(local)</em>
+  <template v-else-if="status === 'ready'">
+    <p v-if="!categories.length">Nenhuma categoria encontrada.</p>
+    <ul v-else>
+      <li v-for="cat in categories" :key="cat._id">
+        <RouterLink :to="`/categories/${cat._id}`">
+          <img v-if="cat.thumb" :src="cat.thumb" :alt="cat.name" width="40" />
+          {{ cat.name }}
+        </RouterLink>
       </li>
     </ul>
-    <ul>
-      <li v-for="item in categories" :key="item.strCategory">
-        <RouterLink :to="`/categories/${item.strCategory}`">{{ item.strCategory }}</RouterLink>
-      </li>
-    </ul>
-    <div class="pagination">
+
+    <div v-if="data?.pages" class="pagination">
       <button :disabled="page <= 1" @click="goTo(page - 1)">Anterior</button>
-      <span>página {{ page }} de {{ totalPages }}</span>
-      <button :disabled="page >= totalPages" @click="goTo(page + 1)">Seguinte</button>
+      <span>página {{ page }} de {{ pages }} · {{ data.count }} categorias</span>
+      <button :disabled="page >= pages" @click="goTo(page + 1)">Seguinte</button>
     </div>
   </template>
 </template>
 
 <style scoped>
 ul { list-style: none; padding: 0; }
-li { padding: .4rem 0; border-bottom: 1px solid #ddd; }
-li.local { color: #666; font-style: italic; }
+li { padding: .4rem 0; border-bottom: 1px solid #ddd; display: flex; align-items: center; gap: .5rem; }
+img { border-radius: 4px; }
+.filters { display: flex; gap: .5rem; margin: .75rem 0; }
 .pagination { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; }
 button:disabled { opacity: .4; cursor: default; }
-.btn-new { display: inline-block; margin-bottom: .75rem; }
+.btn-new { display: inline-block; margin-bottom: .25rem; }
 </style>

@@ -1,0 +1,101 @@
+[
+  {
+    "name": "Portuguese",
+    "country": "PT",
+    "continent": "Europe",
+    "description": "Cozinha atlântica de bacalhau, marisco, enchidos e muito azeite.",
+    "signatureIngredient": "Azeite Virgem Extra",
+    "meals": [
+      { "idMeal": "53042", "strMeal": "Portuguese prego with green piri-piri", "strMealThumb": "https://www.themealdb.com/images/media/meals/ewcikl1614348364.jpg" },
+      { "idMeal": "53043", "strMeal": "Portuguese fish stew (Caldeirada de peixe)", "strMealThumb": "https://www.themealdb.com/images/media/meals/do7zps1614349775.jpg" }
+    ]
+  },
+  {
+    "name": "Italian",
+    "country": "IT",
+    "continent": "Europe",
+    "description": "Massas, pizzas e molhos de tomate, com queijos curados.",
+    "signatureIngredient": "Tomate",
+    "meals": [
+      { "idMeal": "52771", "strMeal": "Spicy Arrabiata Penne", "strMealThumb": "https://www.themealdb.com/images/media/meals/ustsqw1468250014.jpg" },
+      { "idMeal": "52844", "strMeal": "Lasagne", "strMealThumb": "https://www.themealdb.com/images/media/meals/wtsvxx1511296896.jpg" }
+    ]
+  },
+  {
+    "name": "Japanese",
+    "country": "JP",
+    "continent": "Asia",
+    "description": "Arroz, peixe cru, caldos e molho de soja.",
+    "signatureIngredient": "Arroz Agulha",
+    "meals": [
+      { "idMeal": "52772", "strMeal": "Teriyaki Chicken Casserole", "strMealThumb": "https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg" },
+      { "idMeal": "53065", "strMeal": "Sushi", "strMealThumb": "https://www.themealdb.com/images/media/meals/g046bb1663960946.jpg" }
+    ]
+  },
+  {
+    "name": "Mexican",
+    "country": "MX",
+    "continent": "Americas",
+    "description": "Milho, feijão, malaguetas e tortilhas.",
+    "signatureIngredient": "Carne Picada de Vaca",
+    "meals": [
+      { "idMeal": "52830", "strMeal": "Crock Pot Chicken Baked Tacos", "strMealThumb": "https://www.themealdb.com/images/media/meals/ypxvwv1505333929.jpg" }
+    ]
+  },
+  {
+    "name": "French",
+    "country": "FR",
+    "continent": "Europe",
+    "description": "Molhos clássicos, manteiga, queijos e pastelaria.",
+    "signatureIngredient": "Leite Meio-Gordo"
+  },
+  {
+    "name": "Spanish",
+    "country": "ES",
+    "continent": "Europe",
+    "description": "Tapas, paelha e enchidos, com alho e pimentão.",
+    "signatureIngredient": "Alho"
+  },
+  {
+    "name": "Greek",
+    "country": "GR",
+    "continent": "Europe",
+    "description": "Cozinha mediterrânica de azeite, legumes e queijo feta.",
+    "signatureIngredient": "Queijo Ralado"
+  },
+  {
+    "name": "Indian",
+    "country": "IN",
+    "continent": "Asia",
+    "description": "Caris, especiarias, leguminosas e pães achatados.",
+    "signatureIngredient": "Cebola"
+  },
+  {
+    "name": "Chinese",
+    "country": "CN",
+    "continent": "Asia",
+    "description": "Salteados no wok, arroz, massas e molho de soja.",
+    "signatureIngredient": "Peito de Frango"
+  },
+  {
+    "name": "Moroccan",
+    "country": "MA",
+    "continent": "Africa",
+    "description": "Tagines, cuscuz e especiarias doces.",
+    "signatureIngredient": "Cenoura"
+  },
+  {
+    "name": "Jamaican",
+    "country": "JM",
+    "continent": "Americas",
+    "description": "Jerk, arroz com feijão e fruta tropical.",
+    "signatureIngredient": "Banana"
+  },
+  {
+    "name": "British",
+    "country": "GB",
+    "continent": "Europe",
+    "description": "Assados, tartes e sobremesas de forno.",
+    "signatureIngredient": "Maçã"
+  }
+]

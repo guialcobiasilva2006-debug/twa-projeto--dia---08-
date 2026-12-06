@@ -77,6 +77,23 @@ npm run dev      # http://localhost:5173
 * **Nota sobre `Category`:** Como a entidade `Category` (responsabilidade de Gonçalo Dias · a22404774) ainda não se encontrava concluída/entregue aquando desta implementação, foi criado um modelo mínimo provisório de `Category` para suportar o `seed.js` idempotente, a validação de referência e o `.populate('category')`.
 * **O que falta integrar:** Substituir o modelo mínimo provisório de `Category` pelo modelo/rotas finais da entidade `Category` assim que estiverem concluídos, e alimentar a seleção de categoria no `RecipeForm.vue` diretamente a partir de `GET /api/categories`.
 
+### Endpoints de `/api/areas` (David Moreira · a22408312)
+
+| Método | Endpoint | Descrição | Respostas |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/areas` | Lista áreas ordenadas por nome; pesquisa (`?q=`), filtro (`?continent=`) e paginação (`?page=&limit=`). | `200`, `400` |
+| `GET` | `/api/areas/:id` | Detalhe por `_id`, com `.populate('signatureIngredient', 'name category')`. | `200`, `404` |
+| `POST` | `/api/areas` | Valida com Zod e cria. | `201`, `400` |
+| `PUT` · `PATCH` | `/api/areas/:id` | Substitui · atualiza só os campos enviados (`runValidators: true`). | `200`, `400`, `404` |
+| `DELETE` | `/api/areas/:id` | Remove. | `204`, `404` |
+
+### Relação `Area` -> `Ingredient`
+
+* Cada área guarda o `_id` do seu ingrediente característico: `signatureIngredient: { type: ObjectId, ref: 'Ingredient' }`. O `ref` fica do lado da área porque cada área tem **um** ingrediente característico; o ingrediente não guarda nenhuma lista de áreas.
+* Em `server/data/areas.json` o ingrediente vem pelo nome (campo natural). O `seed.js` das áreas troca-o pelo `_id` com `Ingredient.findOne({ name })`, por isso corre **depois** do seed dos ingredientes.
+* Os pratos de exemplo (`meals`) ficam **embutidos** na área: só existem dentro dela.
+* As regras do `schema.js` (zod) e do `model.js` são as do `AreaForm.vue`: nome com pelo menos 3 caracteres e descrição obrigatória com pelo menos 5.
+
 ## Declaração de IA · AI declaration
 
 Utilizámos ferramentas de IA generativa como apoio ao desenvolvimento do projeto:

@@ -1,38 +1,40 @@
-import { getJSON } from '../../api/getJSON.js'
+// api.js das áreas — fala só com a NOSSA API (o proxy do Vite envia /api para o Express)
+const BASE_URL = '/api/areas'
 
-const BASE_URL = 'https://www.themealdb.com/api/json/v1/1/'
-const localAreas = []
+// fetch + JSON; num erro lança um Error com o estado e os erros por campo do servidor
+async function request(url, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+  })
+  if (res.status === 204) return null
 
-export async function list() {
-  const data = await getJSON(`${BASE_URL}list.php?a=list`)
-  const remote = data.meals || []
-  return [...localAreas, ...remote]
-}
-
-export async function get(area) {
-  const local = localAreas.find(
-    (a) => a.strArea.toLowerCase() === String(area).toLowerCase()
-  )
-  if (local) return local
-
-  const data = await getJSON(`${BASE_URL}filter.php?a=${encodeURIComponent(area)}`)
-  return {
-    strArea: area,
-    local: false,
-    meals: data.meals || []
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const error = new Error(data.error || `HTTP ${res.status}`)
+    error.status = res.status
+    error.errors = data.errors || null // { campo: 'mensagem' } nos 400
+    throw error
   }
+  return data
 }
 
-export function create(item) {
-  const newArea = {
-    strArea: item.strArea,
-    description: item.description,
-    dishSample: item.dishSample,
-    local: true,
-    meals: item.dishSample
-      ? [{ idMeal: Date.now(), strMeal: item.dishSample, strMealThumb: '' }]
-      : []
-  }
-  localAreas.unshift(newArea)
-  return newArea.strArea
+// com page → { count, page, pages, results }; sem page → array
+export function list({ page, q, continent } = {}) {
+  const params = new URLSearchParams()
+  if (page) params.set('page', page)
+  if (q) params.set('q', q)
+  if (continent) params.set('continent', continent)
+  const qs = params.toString()
+  return request(qs ? `${BASE_URL}?${qs}` : BASE_URL)
 }
+
+export const get = (id) => request(`${BASE_URL}/${id}`)
+
+export const create = (area) =>
+  request(BASE_URL, { method: 'POST', body: JSON.stringify(area) })
+
+export const update = (id, area) =>
+  request(`${BASE_URL}/${id}`, { method: 'PUT', body: JSON.stringify(area) })
+
+export const remove = (id) => request(`${BASE_URL}/${id}`, { method: 'DELETE' })

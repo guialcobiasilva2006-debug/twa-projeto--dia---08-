@@ -41,7 +41,7 @@ async function onDelete() {
     <p>
       <strong>Receita em destaque:</strong>
       <RouterLink v-if="category.featuredRecipe" :to="`/recipes/${category.featuredRecipe._id}`">
-        {{ category.featuredRecipe.name }}
+        {{ category.featuredRecipe.strMeal }}
       </RouterLink>
       <span v-else> nenhuma</span>
     </p>

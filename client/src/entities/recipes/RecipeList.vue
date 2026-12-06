@@ -3,6 +3,8 @@ import { ref, watch, onMounted } from 'vue'
 import { list } from './api.js'
 
 const recipes = ref([])
+const pages = ref(1)
+const count = ref(0)
 const page = ref(1)
 const searchQuery = ref('')
 const status = ref('loading') // 'loading' | 'ready' | 'error'
@@ -13,7 +15,10 @@ async function loadRecipes() {
   error.value = ''
   try {
     const data = await list({ page: page.value, q: searchQuery.value.trim() })
-    recipes.value = Array.isArray(data) ? data : (data.items ?? data.data ?? [])
+    // o servidor devolve { count, page, pages, results }
+    recipes.value = data.results
+    pages.value = data.pages
+    count.value = data.count
     status.value = 'ready'
   } catch (err) {
     error.value = err.message || 'Erro ao carregar receitas.'
@@ -69,11 +74,11 @@ onMounted(loadRecipes)
     <template v-else-if="status === 'ready'">
       <ul v-if="recipes.length" style="padding-left: 20px;">
         <li v-for="recipe in recipes" :key="recipe._id" style="margin-bottom: 10px;">
-          <RouterLink :to="`/recipes/${recipe.id}`">
+          <RouterLink :to="`/recipes/${recipe._id}`">
             <strong>{{ recipe.strMeal }}</strong>
           </RouterLink>
           <span>
-            — Categoria: {{ recipe.category?.strCategory || recipe.category || 'Desconhecida' }}
+            — Categoria: {{ recipe.category?.name || 'Desconhecida' }}
             | Origem: {{ recipe.strArea || 'Desconhecida' }}
           </span>
         </li>
@@ -87,8 +92,8 @@ onMounted(loadRecipes)
         <button type="button" :disabled="page <= 1" @click="page--" style="padding: 6px 12px; cursor: pointer;">
           Anterior
         </button>
-        <span>Página {{ page }}</span>
-        <button type="button" :disabled="recipes.length === 0" @click="page++" style="padding: 6px 12px; cursor: pointer;">
+        <span>Página {{ page }} de {{ pages }} · {{ count }} receitas</span>
+        <button type="button" :disabled="page >= pages" @click="page++" style="padding: 6px 12px; cursor: pointer;">
           Seguinte
         </button>
       </div>

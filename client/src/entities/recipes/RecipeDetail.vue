@@ -31,7 +31,7 @@ async function handleDelete() {
   deleting.value = true
   error.value = ''
   try {
-    await remove(recipe.value.id)
+    await remove(recipe.value._id)
     await router.push('/recipes')
   } catch (err) {
     error.value = err.message || 'Erro ao apagar receita.'
@@ -58,7 +58,7 @@ watchEffect(() => {
         <h2 style="margin: 0;">{{ recipe.strMeal }}</h2>
         <div style="display: flex; gap: 8px;">
           <RouterLink
-            :to="`/recipes/${recipe.id}/edit`"
+            :to="`/recipes/${recipe._id}/edit`"
             style="padding: 6px 12px; background: #0066cc; color: white; text-decoration: none; border-radius: 4px;"
           >
             Editar
@@ -75,7 +75,10 @@ watchEffect(() => {
       </div>
 
       <p style="margin-top: 12px;">
-        <strong>Categoria:</strong> {{ recipe.category?.strCategory || recipe.category || 'Desconhecida' }}
+        <strong>Categoria:</strong>
+        <!-- a relação resolvida pelo populate no servidor -->
+        <RouterLink v-if="recipe.category" :to="`/categories/${recipe.category._id}`">{{ recipe.category.name }}</RouterLink>
+        <span v-else>Desconhecida</span>
         | <strong>Origem:</strong> {{ recipe.strArea || 'Desconhecida' }}
       </p>
 

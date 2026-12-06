@@ -29,7 +29,7 @@ router.get('/', async (req, res) => {
 // GET /api/categories/:id
 router.get('/:id', async (req, res) => {
   const category = await Category.findById(req.params.id)
-    .populate('featuredRecipe', 'name thumb')
+    .populate('featuredRecipe', 'strMeal strMealThumb')
     .orFail(new HttpError(404, 'Categoria não encontrada'))
 
   res.json(category)

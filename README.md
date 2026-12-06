@@ -41,7 +41,7 @@ npm run dev
 
 * A configuração está em `server/.env.example` (`PORT=3000`, `MONGODB_URI=mongodb://127.0.0.1:27017/twa`). Sem `.env` o servidor usa esses mesmos valores por omissão; para os mudar, copiar `.env.example` para `server/.env` (o `.env` não vai para o repositório).
 * O cliente fala com a API através do proxy do Vite (`/api` → `http://localhost:3000`, em `client/vite.config.js`): é preciso ter os dois `npm run dev` a correr.
-* O `npm run seed` corre por ordem: categorias → ingredientes → áreas (as áreas apontam para os ingredientes).
+* O `npm run seed` corre por ordem: categorias → receitas → ingredientes → áreas (as receitas apontam para as categorias e as áreas para os ingredientes).
 
 ## Estrutura · Structure
 
@@ -69,7 +69,7 @@ npm run dev
 
 | Membro | Entidade | Servidor (`server/src/entities/<entidade>/`) | Cliente (`client/src/entities/<entidade>/`) | Parte comum |
 | :--- | :--- | :--- | :--- | :--- |
-| Gonçalo Pereira | Receita (`recipes`) | `schema.js`, `router.js`, `data.js`; `src/models/recipe.model.js` e `src/routes/recipes.routes.js` | `RecipeList`, `RecipeDetail`, `RecipeForm`, `api.js` | estrutura base do `server/` (`app.js`, `config.js`, `errors.js`, `validate.js`, `.env.example`), `Home.vue` |
+| Gonçalo Pereira | Receita (`recipes`) | `model.js`, `schema.js`, `router.js`, `seed.js`, `data/recipes.json` | `RecipeList`, `RecipeDetail`, `RecipeForm`, `api.js` | estrutura base do `server/` (`app.js`, `config.js`, `errors.js`, `validate.js`, `.env.example`), `Home.vue` |
 | Guilherme Silva | Ingrediente (`ingredients`) | `model.js`, `schema.js`, `router.js`, `seed.js`, `data/ingredients.json` | `IngredientList`, `IngredientDetail`, `IngredientForm`, `api.js` | repositório inicial, proxy do Vite |
 | Gonçalo Dias | Categoria (`categories`) | `model.js`, `schema.js`, `router.js`, `seed.js`, `data/categories.json` | `CategoryList`, `CategoryDetail`, `CategoryForm`, `api.js` | ligação ao MongoDB (`db.js`, `server.js`), ramos do Mongoose no `errors.js`, `src/seed.js` e script `seed` |
 | David Moreira | Área/Origem (`areas`) | `model.js`, `schema.js`, `router.js`, `seed.js`, `data/areas.json` | `AreaList`, `AreaDetail`, `AreaForm`, `api.js`, rotas das áreas no `router.js` | — |
@@ -82,7 +82,7 @@ Todas as rotas respondem em JSON: `400 { "errors": { "campo": "mensagem" } }` qu
 
 | Entidade (guarda o `ref`) | Campo | Aponta para | Resolvido com `populate` em |
 | :--- | :--- | :--- | :--- |
-| Receita | `category` | Categoria | ver a secção das Receitas abaixo |
+| Receita | `category` | Categoria | `GET /api/recipes` e `GET /api/recipes/:id` |
 | Ingrediente | `recipe` | Receita | `GET /api/ingredients/:id` |
 | Categoria | `featuredRecipe` | Receita | `GET /api/categories/:id` |
 | Área | `signatureIngredient` | Ingrediente | `GET /api/areas/:id` |
@@ -113,17 +113,18 @@ Em todos os casos o `ref` fica do lado que tem «um»: nenhuma entidade guarda l
 
 | Método | Endpoint | Descrição | Respostas |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/recipes` | Lista receitas com paginação (`?page=`) e pesquisa (`?q=`), populando `category`. | `200` |
+| `GET` | `/api/recipes` | Lista receitas; com `?page=` devolve `{ count, page, pages, results }` (10 por página); pesquisa por nome (`?q=`) e filtro por categoria (`?category=<id>`); popula `category`. | `200`, `400` |
 | `GET` | `/api/recipes/:id` | Obtém o detalhe de uma receita por `_id`, populando `category`. | `200`, `404` |
-| `POST` | `/api/recipes` | Valida com Zod e cria uma nova receita no MongoDB. | `201`, `400` |
+| `POST` | `/api/recipes` | Valida com Zod e cria uma nova receita no MongoDB; a categoria tem de existir (senão `400` no campo `category`). | `201`, `400` |
 | `PUT` | `/api/recipes/:id` | Valida com Zod e atualiza uma receita existente por `_id`. | `200`, `400`, `404` |
+| `PATCH` | `/api/recipes/:id` | Atualização parcial. | `200`, `400`, `404` |
 | `DELETE` | `/api/recipes/:id` | Remove uma receita por `_id`. | `204`, `404` |
 
 ### Relação entre entidades (`Recipe` -> `Category`)
 
 * O modelo `Recipe` referencia a entidade `Category` através de `category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true }`, usando `.populate('category')` nos endpoints `GET /api/recipes` e `GET /api/recipes/:id`.
-* **Nota sobre `Category`:** Como a entidade `Category` (responsabilidade de Gonçalo Dias · a22404774) ainda não se encontrava concluída/entregue aquando desta implementação, foi criado um modelo mínimo provisório de `Category` para suportar o `seed.js` idempotente, a validação de referência e o `.populate('category')`.
-* **O que falta integrar:** Substituir o modelo mínimo provisório de `Category` pelo modelo/rotas finais da entidade `Category` assim que estiverem concluídos, e alimentar a seleção de categoria no `RecipeForm.vue` diretamente a partir de `GET /api/categories`.
+* O seed (`server/data/recipes.json`, 14 receitas do TheMealDB) indica a categoria pelo nome; o `seed.js` das receitas troca-o pelo `_id` e por isso corre depois do seed das categorias. No fim, marca a primeira receita de cada categoria como `featuredRecipe` dessa categoria.
+* No cliente, o `RecipeForm` escolhe a categoria num `<select>` carregado de `GET /api/categories`, e o `RecipeDetail` mostra a categoria com link para `/categories/:id`.
 
 ### Endpoints de `/api/areas` (David Moreira · a22408312)
 
@@ -174,6 +175,7 @@ No M1 os quatro ecrãs liam da API pública (TheMealDB) e o «criar» guardava n
 Utilizámos ferramentas de IA generativa como apoio ao desenvolvimento do projeto:
 * **Receitas (Gonçalo Pereira) — o quê e onde:** Apoio na estruturação dos modelos Mongoose (`Recipe` e modelo mínimo `Category`), esquemas de validação com Zod, rotas REST de `/api/recipes` (`server/src/routes/recipes.routes.js`), tratamento centralizado de erros (`server/src/errors.js`), script `seed.js` idempotente e adaptação dos componentes Vue (`RecipeList.vue`, `RecipeDetail.vue`, `RecipeForm.vue` e `api.js`).
 * **Receitas — como foi verificado:** Todo o código gerado foi revisto manualmente, adaptado à arquitetura do repositório e testado localmente através do `npm run seed` (executado múltiplas vezes para confirmar idempotência), pedidos HTTP às rotas `/api/recipes` e testes completos no browser (criar, persistência após reload, editar, erros de validação `400` e apagar).
+* **Receitas — integração final (06/12):** com o Claude Opus 5.5 (Claude Code), pedido pelo David Moreira, a versão MongoDB das receitas foi passada para `server/src/entities/recipes/` (`model.js`, `schema.js`, `router.js`, `seed.js`, `data/recipes.json`); foram apagados o array em memória (`data.js`), o modelo provisório `Category` e as rotas antigas em `src/models/` e `src/routes/`, que não estavam montadas; o cliente das receitas passou a usar `_id` e `{ results, pages }`, e o formulário passou a escolher a categoria num `<select>`. Verificado com `npm run seed` e pedidos à API: lista paginada, pesquisa, detalhe com `category` populada, 400 por campo, 400 com categoria inexistente, 201, PUT, 204 e 404 com id inválido.
 * **Categorias (Gonçalo Dias) — o quê e onde:** apoio de IA (Claude Sonnet 4.6, indicado como co-autor nos commits) nas correções do cliente (`client/src/entities/categories/`: `api.js`, `CategoryList`, `CategoryDetail`, `CategoryForm`) e nas rotas `/categories` do `client/src/router.js` (commit `d240c11`).
 * **Categorias — como foi verificado:** `npm run seed` cria 14 categorias sem duplicar; pedidos às rotas: lista paginada (`?page=1` → `{ count, page, pages, results }`), detalhe por `_id` (200), id mal formado (`/abc` → 404 em JSON), POST com dados inválidos (400 com erros por campo).
 * **Ingredientes (Guilherme Silva):** os commits da entidade não indicam uso de IA. Verificação: `npm run seed` cria 12 ingredientes sem duplicar; lista, detalhe por `_id` (200), `/abc` → 404 em JSON e POST com dados inválidos → 400 com erros por campo.

@@ -1,7 +1,8 @@
 <script setup>
-import { reactive, ref, computed, watchEffect } from 'vue'
+import { reactive, ref, computed, watchEffect, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { get, create, update } from './api.js'
+import { list as listCategories } from '../categories/api.js'
 
 const emit = defineEmits(['save'])
 const route = useRoute()
@@ -17,6 +18,7 @@ const draft = reactive({
   strInstructions: '',
 })
 
+const categories = ref([]) // para o select da relação Recipe → Category
 const serverErrors = ref({})
 const generalError = ref('')
 const loadingItem = ref(false)
@@ -24,7 +26,9 @@ const submitting = ref(false)
 
 const clientErrors = computed(() => {
   const e = {}
-  if (!draft.strMeal.trim()) e.strMeal = 'O nome da receita é obrigatório.'
+  if (draft.strMeal.trim().length < 3) e.strMeal = 'O nome deve ter pelo menos 3 caracteres.'
+  if (!draft.category) e.category = 'Escolhe uma categoria.'
+  if (draft.strInstructions.trim().length < 10) e.strInstructions = 'As instruções devem ter pelo menos 10 caracteres.'
   return e
 })
 
@@ -34,6 +38,14 @@ const errors = computed(() => ({
 }))
 
 const isValid = computed(() => Object.keys(clientErrors.value).length === 0)
+
+onMounted(async () => {
+  try {
+    categories.value = await listCategories()
+  } catch {
+    categories.value = []
+  }
+})
 
 async function initForm() {
   serverErrors.value = {}
@@ -124,12 +136,11 @@ watchEffect(() => {
       </div>
 
       <div>
-        <label>ID da Categoria (ObjectId):</label><br>
-        <input
-          v-model.trim="draft.category"
-          placeholder="ex.: 6b0d6f7e3ce861f280556b0b"
-          style="width: 100%; padding: 6px;"
-        />
+        <label>Categoria: *</label><br>
+        <select v-model="draft.category" style="width: 100%; padding: 6px;">
+          <option value="">— escolhe —</option>
+          <option v-for="c in categories" :key="c._id" :value="c._id">{{ c.name }}</option>
+        </select>
         <span v-if="errors.category" style="color: red; font-size: 0.85rem;">{{ errors.category }}</span>
       </div>
 
@@ -146,7 +157,7 @@ watchEffect(() => {
       </div>
 
       <div>
-        <label>Instruções:</label><br>
+        <label>Instruções: *</label><br>
         <textarea v-model.trim="draft.strInstructions" rows="4" style="width: 100%; padding: 6px;"></textarea>
         <span v-if="errors.strInstructions" style="color: red; font-size: 0.85rem;">{{ errors.strInstructions }}</span>
       </div>
